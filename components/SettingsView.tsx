@@ -34,10 +34,10 @@ export default function SettingsView({ data, update, go, replace }: ViewProps & 
 
   return (
     <>
-      <div className="row between">
+      <header className="page-head">
         <h1>Impostazioni</h1>
         <button className="ghost" onClick={() => go("oggi")}>Fatto</button>
-      </div>
+      </header>
 
       <section className="card">
         <h2>Turni settimanali</h2>
@@ -63,11 +63,11 @@ export default function SettingsView({ data, update, go, replace }: ViewProps & 
           <div className="field"><label>Risparmi iniziali €</label>
             <input type="number" value={s.savingsStart} onChange={(e) => set("savingsStart", num(e.target.value))} /></div>
           <div className="field"><label>Alla data</label>
-            <input type="date" style={{ width: "100%" }} value={s.savingsStartDate} onChange={(e) => set("savingsStartDate", e.target.value)} /></div>
+            <input type="date" value={s.savingsStartDate} onChange={(e) => set("savingsStartDate", e.target.value)} /></div>
           <div className="field"><label>Obiettivo €</label>
             <input type="number" value={s.goalAmount} onChange={(e) => set("goalAmount", num(e.target.value))} /></div>
           <div className="field"><label>Entro il</label>
-            <input type="date" style={{ width: "100%" }} value={s.goalDate} onChange={(e) => set("goalDate", e.target.value)} /></div>
+            <input type="date" value={s.goalDate} onChange={(e) => set("goalDate", e.target.value)} /></div>
         </div>
       </section>
 
@@ -88,7 +88,7 @@ export default function SettingsView({ data, update, go, replace }: ViewProps & 
         </p>
         <div className="row wrap">
           <button onClick={exportData}>Scarica backup</button>
-          <label className="btn" style={{ margin: 0, color: "var(--ink)", fontSize: "1rem" }}>
+          <label className="btn" style={{ margin: 0, color: "var(--ink)" }}>
             Carica backup
             <input type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importData(e.target.files[0])} />
           </label>

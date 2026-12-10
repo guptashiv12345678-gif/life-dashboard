@@ -7,27 +7,62 @@ import { newId } from "@/lib/store.ts";
 import { formatEuro } from "@/lib/money.ts";
 import type { Data } from "@/lib/types.ts";
 import type { ViewProps } from "./types.ts";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
+const SHORT_DAYS = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
+
+/** The week as a timecard: one notch per hour, punched once the hours are confirmed. */
+export function Timecard({ data, today }: { data: Data; today: string }) {
+  const w = weekSummary(data, today);
+  const rows = w.days.filter((d) => d.state !== "free" || (data.settings.schedule[fromKey(d.date).getDay()] ?? 0) > 0);
+  if (rows.length === 0) return null;
+  return (
+    <div className="timecard" role="list" aria-label="Cartellino della settimana">
+      {rows.map((d) => {
+        const scheduled = data.settings.schedule[fromKey(d.date).getDay()] ?? 0;
+        const hours = d.state === "off" ? scheduled : d.hours;
+        const slots = Math.max(Math.ceil(hours), scheduled, 1);
+        const label = `${SHORT_DAYS[fromKey(d.date).getDay()]} ${fromKey(d.date).getDate()}`;
+        return (
+          <div key={d.date} className={`day ${d.state}`} role="listitem"
+            aria-label={`${label}: ${d.state === "off" ? "non lavoro" : `${d.hours} ore ${d.state === "confirmed" ? "lavorate" : "previste"}`}`}>
+            <span className={`day-name ${d.date === today ? "today" : ""}`}>{label}</span>
+            <span className="notches" aria-hidden>
+              {Array.from({ length: slots }, (_, i) => {
+                const punched = d.state === "confirmed" && i < d.hours;
+                const half = punched && d.hours - i > 0 && d.hours - i < 1;
+                return <span key={i} className={`notch ${half ? "half" : punched ? "punched" : ""}`} />;
+              })}
+            </span>
+            <span className="hours">{d.state === "off" ? "—" : `${d.hours}h`}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export function WeekCounter({ data, today }: { data: Data; today: string }) {
   const w = weekSummary(data, today);
-  const pct = w.target > 0 ? Math.min(100, (w.done / w.target) * 100) : 0;
   return (
     <>
-      <div className="row between">
+      <div className="row between" style={{ alignItems: "flex-end" }}>
         <div>
-          <div className="big">{w.remaining} h</div>
+          <div className="big">{w.remaining}<span className="secondary" style={{ fontSize: "1.25rem" }}> h</span></div>
           <div className="muted small">da lavorare questa settimana</div>
         </div>
-        <div style={{ textAlign: "right" }}>
-          <div><strong>{w.done}</strong> / {w.target} h fatte</div>
-          <div className="muted small">{formatEuro(w.earned)} guadagnati</div>
+        <div className="right small">
+          <div className="num">{w.done} di {w.target} h fatte</div>
+          <div className="muted num">{formatEuro(w.earned)} guadagnati</div>
         </div>
       </div>
-      <div className="bar" style={{ marginTop: 12 }}><div style={{ width: `${pct}%` }} /></div>
+      <Timecard data={data} today={today} />
       {w.expected < w.target && (
         <div className="notice warn">
-          Questa settimana chiudi a {w.expected} h, {w.target - w.expected} in meno del solito
-          ({formatEuro((w.target - w.expected) * data.settings.hourlyRate)} in meno).
+          <span>
+            Chiudi la settimana a <strong className="num">{w.expected} h</strong>, {w.target - w.expected} in meno del solito
+            ({formatEuro((w.target - w.expected) * data.settings.hourlyRate)} in meno)
+          </span>
         </div>
       )}
     </>
@@ -93,11 +128,11 @@ export default function WorkView({ data, update, today }: ViewProps) {
 
   return (
     <>
-      <h1>Lavoro</h1>
+      <header className="page-head"><h1>Lavoro</h1></header>
       <section className="card">
         <WeekCounter data={data} today={today} />
         {week.done > 0 && !paidThisWeek && (
-          <button className="primary" style={{ marginTop: 12, width: "100%" }} onClick={logPay}>
+          <button className="primary full" style={{ marginTop: 16 }} onClick={logPay}>
             Registra la paga della settimana: {formatEuro(week.earned)}
           </button>
         )}
@@ -105,9 +140,9 @@ export default function WorkView({ data, update, today }: ViewProps) {
 
       <section className="card">
         <div className="row between" style={{ marginBottom: 12 }}>
-          <button className="ghost" onClick={() => shiftMonth(-1)} aria-label="Mese precedente">‹</button>
+          <button className="ghost icon" onClick={() => shiftMonth(-1)} aria-label="Mese precedente"><ChevronLeft size={18} strokeWidth={1.5} /></button>
           <h2 style={{ margin: 0, textTransform: "capitalize" }}>{monthName(month.m)} {month.y}</h2>
-          <button className="ghost" onClick={() => shiftMonth(1)} aria-label="Mese successivo">›</button>
+          <button className="ghost icon" onClick={() => shiftMonth(1)} aria-label="Mese successivo"><ChevronRight size={18} strokeWidth={1.5} /></button>
         </div>
         <div className="cal">
           {["L", "M", "M", "G", "V", "S", "D"].map((d, i) => (
@@ -130,22 +165,22 @@ export default function WorkView({ data, update, today }: ViewProps) {
           })}
         </div>
         <div className="legend">
-          <span className="l-planned">turno previsto</span>
-          <span className="l-confirmed">lavorato</span>
-          <span className="l-off">non lavoro</span>
+          <span><i className="l-planned" />turno previsto</span>
+          <span><i className="l-confirmed" />lavorato</span>
+          <span><i className="l-off" />non lavoro</span>
         </div>
       </section>
 
       <section className="card">
         <h2 style={{ textTransform: "capitalize" }}>{formatDay(selected)}</h2>
         <p className="muted small">
-          {plan.state === "confirmed" && `Lavorato: ${plan.hours} ore.`}
-          {plan.state === "planned" && `Turno previsto: ${plan.hours} ore, da confermare.`}
-          {plan.state === "off" && "Segnato come giorno in cui non lavori."}
-          {plan.state === "free" && "Nessun turno previsto."}
+          {plan.state === "confirmed" && `Lavorate ${plan.hours} ore`}
+          {plan.state === "planned" && `Turno previsto di ${plan.hours} ore, da confermare`}
+          {plan.state === "off" && "Giorno in cui non lavori"}
+          {plan.state === "free" && "Nessun turno previsto"}
         </p>
-        <div className="row" style={{ marginTop: 8 }}>
-          <div className="grow">
+        <div className="row" style={{ marginTop: 12 }}>
+          <div className="grow field" style={{ marginBottom: 0 }}>
             <label htmlFor="hours">Ore</label>
             <input
               id="hours"
@@ -160,7 +195,7 @@ export default function WorkView({ data, update, today }: ViewProps) {
             />
           </div>
         </div>
-        <div className="row wrap" style={{ marginTop: 10 }}>
+        <div className="row wrap" style={{ marginTop: 12 }}>
           <button
             className="primary"
             onClick={() => setDay("confirmed", validHours ? typed : plan.hours)}

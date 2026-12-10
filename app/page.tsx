@@ -9,15 +9,16 @@ import HabitsView from "@/components/HabitsView.tsx";
 import MoneyView from "@/components/MoneyView.tsx";
 import SportView from "@/components/SportView.tsx";
 import SettingsView from "@/components/SettingsView.tsx";
+import { CalendarDays, Clock3, ListChecks, Wallet, Activity, type LucideIcon } from "lucide-react";
 
 export type Tab = "oggi" | "lavoro" | "abitudini" | "soldi" | "sport" | "impostazioni";
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: "oggi", label: "Oggi" },
-  { id: "lavoro", label: "Lavoro" },
-  { id: "abitudini", label: "Abitudini" },
-  { id: "soldi", label: "Soldi" },
-  { id: "sport", label: "Sport" },
+const TABS: { id: Tab; label: string; Icon: LucideIcon }[] = [
+  { id: "oggi", label: "Oggi", Icon: CalendarDays },
+  { id: "lavoro", label: "Lavoro", Icon: Clock3 },
+  { id: "abitudini", label: "Abitudini", Icon: ListChecks },
+  { id: "soldi", label: "Soldi", Icon: Wallet },
+  { id: "sport", label: "Sport", Icon: Activity },
 ];
 
 export default function Home() {
@@ -49,7 +50,8 @@ export default function Home() {
       <nav className="tabs">
         <div className="inner">
           {TABS.map((t) => (
-            <button key={t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>
+            <button key={t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)} aria-current={tab === t.id ? "page" : undefined}>
+              <t.Icon size={20} strokeWidth={1.5} aria-hidden />
               {t.label}
             </button>
           ))}
